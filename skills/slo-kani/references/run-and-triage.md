@@ -3,9 +3,10 @@
 ## Commands
 
 ```bash
-cargo kani --harness check_foo            # one harness
-cargo kani                                # all harnesses in the package
+cargo kani --harness check_foo --exact            # one exact harness (avoid prefix collisions)
+cargo kani -j                                     # all harnesses in parallel
 cargo kani --harness check_loop --unwind 11
+cargo kani -Z unstable-options --no-codegen       # fast typecheck of #[cfg(kani)] harnesses
 cargo kani -Z concrete-playback --concrete-playback=print --harness check_foo
 ```
 
@@ -15,9 +16,15 @@ Parse the `cargo kani` output, anchored to the **pinned** `tools.toml` version
 (its output anchors are version-sensitive). Classify the run by the tool's own
 status lines:
 
-- `VERIFICATION:- SUCCESSFUL` → pass.
+- `VERIFICATION:- SUCCESSFUL` **with zero `UNSATISFIABLE` `cover!` checks and zero unintended `UNREACHABLE` assertions** → pass.
 - `VERIFICATION:- FAILED` (assertion / UB / unwinding) → fail.
+- `UNSATISFIABLE` on any `kani::cover!` check → **fail (vacuous harness)** even if the summary prints `VERIFICATION:- SUCCESSFUL`.
 - timeout / resource exhaustion → triage (see ladder).
+
+**Soundness-flag ban:** never pass `--no-unwinding-checks`,
+`--no-default-checks`, `--no-memory-safety-checks`, `--no-overflow-checks`,
+`--no-assert-contracts`, `--prove-safety-only`, or `--ignore-global-asm` to
+force a green run — doing so silently truncates loops or hides UB.
 
 **Fail closed (ENG-2):** any output the parser cannot *positively* classify as
 `SUCCESSFUL` is treated as a **non-pass** — never SUCCESS. A Kani version bump
@@ -38,11 +45,12 @@ vacuous. For weak harnesses, add `kani::cover!` reachability checks.
 
 | Symptom | Action |
 |---|---|
-| assertion / panic / UB failure | inspect the violated property; `--concrete-playback=print` for a concrete reproducer; fix code or strengthen a *real* precondition |
-| `unwinding assertion loop 0` | raise `#[kani::unwind(N)]` or reduce the problem bound |
-| timeout / resource exhaustion | reduce bounds → switch solver (`--solver cadical`) → stub/contract (see `fallback-strategies.md`) |
+| assertion / panic / UB failure | inspect the violated property; `-Z concrete-playback --concrete-playback=print` (or `inplace` + `cargo kani playback`) for a runnable `#[test]` reproducer; fix code or strengthen a *real* precondition |
+| `unwinding assertion loop 0` | raise `#[kani::unwind(N)]` (always `iterations + 1`), reduce the bound, or use `-Z loop-contracts` (`#[kani::loop_invariant]`) |
+| timeout / resource exhaustion | reduce bounds → try `--solver kissat` (default in 0.67.0 is already `cadical`!) or `--solver bitwuzla`/`minisat` → stub/contract (see `fallback-strategies.md`) |
+| symex hangs on `memchr`/SIMD or float transcendentals | replace stdlib SIMD specialization (e.g. `<[u8]>::contains`) with an explicit scan loop or sound stub; stub `sin`/`cos`/`exp` with sound range over-approximations |
 | unsupported feature (await / atomics / asm) | isolate behind a sound stub, or mark out of scope (concurrency is out of scope for Kani) |
-| suspiciously fast success | add `kani::cover!` checks for intended edge cases |
+| suspiciously fast success / `UNSATISFIABLE` cover | tighten or remove over-constraining `kani::assume(...)` until every `kani::cover!` reports `SATISFIED` |
 
 ## Engineering thresholds (defaults)
 

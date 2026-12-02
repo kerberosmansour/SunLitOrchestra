@@ -127,10 +127,15 @@ Load only the reference needed for the current phase:
 Refuse to report a property "verified" when: the bound is not stated; a green
 run carries no scope block (bounds, assumptions, stubs, contracts); a
 counterexample was suppressed; the naive / pre-fix variant passed silently
-(always run it first and confirm it FAILS); a harness is vacuous (add
-`kani::cover!` sanity checks); an unsound under-approximating stub was used to
-force green; or the `cargo kani` output could not be positively classified as
-SUCCESSFUL (fail closed — treat as non-pass, never SUCCESS).
+(always run it first and confirm it FAILS); a harness is vacuous (any
+`kani::cover!` check is `UNSATISFIABLE` or assertions are `UNREACHABLE` — note
+Kani can still print `SUCCESSFUL` overall when a `cover!` is `UNSATISFIABLE`);
+an unsound under-approximating stub was used to force green; any
+soundness-weakening flag (`--no-unwinding-checks`, `--no-default-checks`,
+`--no-memory-safety-checks`, `--no-overflow-checks`, `--ignore-global-asm`) was
+passed without explicit unproved-scope disclosure; or the `cargo kani` output
+could not be positively classified as SUCCESSFUL (fail closed — treat as
+non-pass, never SUCCESS).
 
 **Never claim concurrency.** Concurrency is out of scope for Kani: if threads,
 atomics, or `.await` are involved, extract a sequential kernel or report the

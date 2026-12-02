@@ -12,8 +12,8 @@ Small bounds, fast (seconds). Run constantly while iterating on a kernel or its
 harness.
 
 ```bash
-cargo kani --harness check_foo            # default small bounds
-cargo check                               # compile the #[cfg(kani)] harnesses so they don't rot
+cargo kani --harness check_foo --exact             # default small bounds
+cargo kani -Z unstable-options --no-codegen        # typecheck #[cfg(kani)] harnesses (plain `cargo check` skips cfg(kani)!)
 ```
 
 - Arrays 8–16, vecs 0–2, `unwind` = iterations + 1.
@@ -21,17 +21,19 @@ cargo check                               # compile the #[cfg(kani)] harnesses s
 
 ### Deep tier (before release)
 
-Larger bounds and the full harness set, run on the laptop **before** tagging a
-release. Slower (minutes); not run on every edit.
+Larger bounds, stricter UB checks, and the full harness set, run on the laptop
+**before** tagging a release. Slower (minutes); not run on every edit.
 
 ```bash
-cargo kani                                              # all harnesses
-cargo kani --harness check_loop --unwind 17             # deeper bound
+cargo kani -j -Z unstable-options --harness-timeout 120s                 # all harnesses, bounded timeout
+cargo kani --harness check_loop --exact --unwind 17                      # deeper bound
+cargo kani -Z uninit-checks -Z valid-value-checks --harness check_unsafe # extra UB checks for unsafe/FFI kernels
 cargo kani -Z function-contracts --harness check_contract
 cargo kani -Z function-contracts -Z stubbing --harness check_caller
 ```
 
-- Escalate bounds deliberately (e.g. arrays 32) and record runtime.
+- For `unsafe` / raw-pointer / FFI kernels, include `-Z uninit-checks -Z valid-value-checks` (and optionally `--randomize-layout` or `-Z unstable-options --extra-pointer-checks`) in the deep tier.
+- Escalate bounds deliberately (e.g. arrays 32) and record runtime, solver, and any `-Z` flags.
 - **The deep tier must run green before any release tag.** A build is not
   "release-ready" until the deep tier passes; record the verdict + bounds in
   `docs/slo/verify/<slug>-kani.md`.

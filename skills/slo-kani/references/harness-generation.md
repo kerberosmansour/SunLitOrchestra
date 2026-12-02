@@ -75,15 +75,40 @@ fn check_zero_prefix() {
 }
 ```
 
-## Symbolic custom types
+## Pattern 5 — safe Rust wrapper over `extern "C"` / `.S` FFI
 
-Prefer a small `#[cfg(kani)]` constructor helper or a guarded `kani::Arbitrary`
-impl over symbolic heap growth. Keep collection sizes tiny; escalate only when
-runtime stays in seconds.
+Kani cannot inspect opaque `extern "C"` or standalone assembly (`.S`), and
+`--ignore-global-asm` must NEVER be used silently. Prove all slice/alignment/len
+pre-checks in a safe Rust wrapper and pair it with a sound over-approximating
+`#[kani::stub(c_leaf, stub_c_leaf)]` that dereferences and writes symbolic
+`kani::any()` values across the exact validated output range (catching OOB and
+aliasing UB while delegating leaf arithmetic to `checkasm` / differential tests):
+
+```rust
+#[cfg(kani)]
+unsafe fn stub_gemv_sdot(w: *const u8, x: *const i8, y: *mut f32, m: usize, g: usize) {
+    // Touch first/last valid elements to prove pointer provenance & length bounds
+    if m > 0 && g > 0 {
+        let _ = *w.add(m * g * 16 - 1);
+        let _ = *x.add(g * 32 - 1);
+        for i in 0..m { *y.add(i) = kani::any(); }
+    }
+}
+```
+
+## Symbolic custom types & `kani::any_where`
+
+Prefer a small `#[cfg(kani)]` constructor helper, `kani::any_where(|v| ...)`
+(cleaner and less vacuity-prone than loose `kani::any()` + scattered `assume`s),
+or a guarded `kani::Arbitrary` impl over symbolic heap growth. Use
+`#[kani::should_panic]` only when verifying that a deliberate internal
+`assert!`/panic guard fires on invalid state. Keep collection sizes tiny;
+escalate only when runtime stays in seconds.
 
 ## Anti-vacuity at authoring time
 
-If a harness needs many `kani::assume(...)` calls, add `kani::cover!(...)`
-reachability checks for the intended corner cases so the proof is not vacuous.
-The universal anti-vacuity gate is the run/triage rule: the pre-fix variant must
-fail first (see `run-and-triage.md`).
+If a harness needs `kani::assume(...)` calls, add `kani::cover!(...)`
+reachability checks for the intended corner cases AND verify the tool output
+contains zero `UNSATISFIABLE` cover results (a `cover!` failure does not always
+flip `VERIFICATION:- SUCCESSFUL`). The universal anti-vacuity gate is the
+run/triage rule: the pre-fix variant must fail first (see `run-and-triage.md`).

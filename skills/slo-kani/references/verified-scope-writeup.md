@@ -19,9 +19,9 @@ concurrency claims.
 | `check_foo` | `foo()` | no index-out-of-bounds | SUCCESSFUL |
 
 ## Proof scope (per harness)
-| Harness | Bound (unwind / sizes) | Assumptions (`kani::assume`) | Stubs | Contracts | Solver |
-|---|---|---|---|---|---|
-| `check_foo` | `unwind(9)`, array len 8 | `len <= 8` | none | none | default |
+| Harness | Bound (unwind / sizes) | Assumptions (`kani::assume`) | `cover!` status | Stubs | Contracts / `-Z` flags | Solver |
+|---|---|---|---|---|---|---|
+| `check_foo` | `unwind(9)`, array len 8 | `len <= 8` | all `SATISFIED` | none | none | `cadical` (default) |
 
 ## Catch -> remediate -> green (for fix loops)
 | Harness | Pre-fix verdict (red) | Counterexample | Fix | Post-fix verdict (green) |
@@ -34,8 +34,10 @@ concurrency claims.
 
 ## Rules
 
-- Every green carries its bound, assumptions, stubs, and contracts. A green with
-  no scope block is rejected.
+- Every green carries its bound, assumptions, `cover!` status, stubs, contracts,
+  and `-Z` flags. A green with no scope block — or with any `UNSATISFIABLE`
+  `cover!` check or undisclosed soundness-weakening flag (`--no-unwinding-checks`,
+  etc.) — is rejected.
 - Each fixed bug shows its red (pre-fix) verdict before its green — the naive
   variant failed first.
 - Out-of-scope features (concurrency, async, unbounded inputs) are listed
