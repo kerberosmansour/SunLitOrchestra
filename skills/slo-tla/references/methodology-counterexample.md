@@ -50,6 +50,13 @@ N. <the step at which the property fails>
 - [ ] TLC re-run, green at bound (N=…, M=…, K=…)
 ```
 
+## TLC 1.8.0 Trace-Readability Helpers
+
+Before manually decoding large state records, make TLC do the formatting work:
+
+- **Use `ALIAS` in `.cfg`** to project error traces onto compact, actor-focused views (e.g., hiding static config constants and surfacing derived flags like `inflight_count` or `invariant_violated`).
+- **Use `-dumpTrace json <path>`** when automating trace inspection or cross-checking traces against implementation logs during `/slo-verify`. Never paste raw JSON dumps into `.trace.md` — translate them into the narrative below.
+
 ## Anti-Patterns
 
 - Translating counterexamples mechanically instead of narratively — "state 5:

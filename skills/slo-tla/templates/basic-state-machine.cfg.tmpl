@@ -1,0 +1,35 @@
+\* ============================================================================
+\* Safety profile: {{NAME}}_Safety.cfg
+\* Run: java -cp "$TLA_JAR" tlc2.TLC -coverage 1 -cleanup -config {{NAME}}_Safety.cfg {{NAME}}.tla
+\* ============================================================================
+SPECIFICATION SafetySpec
+
+CONSTANTS
+  Actors = {a1, a2, a3}
+
+\* Safe for INVARIANT + deadlock checks; REMOVE before checking liveness!
+SYMMETRY Perms
+
+CHECK_DEADLOCK TRUE
+
+INVARIANTS
+  TypeOK
+  ExclusiveOwnership
+
+PROPERTIES
+  MonotonicDone
+
+\* ============================================================================
+\* Liveness profile (save as separate {{NAME}}_Liveness.cfg — NO SYMMETRY!):
+\*
+\* SPECIFICATION LivenessSpec
+\* CONSTANTS
+\*   Actors = {a1, a2}
+\* CHECK_DEADLOCK TRUE
+\* INVARIANTS
+\*   TypeOK
+\*   ExclusiveOwnership
+\* PROPERTIES
+\*   MonotonicDone
+\*   EventuallyAllDone
+\* ============================================================================

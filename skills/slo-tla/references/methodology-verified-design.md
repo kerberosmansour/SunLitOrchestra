@@ -28,10 +28,19 @@ tool: "TLC 1.8.0"
 <list>
 
 ## Safety properties checked
-- <property> — PASS at <bound>
+- <property (invariant or action property `[][A]_v`)> — PASS at `<safety bound>` (deadlock check: ON / documented termination)
 
 ## Liveness properties checked (with fairness)
-- <property> — PASS at <bound>, fairness: <weak|strong> on <actions>
+- <property> — PASS at `<liveness bound>`, fairness: `<weak|strong>` on `<per-actor actions>`, `SYMMETRY: disabled`
+
+## Coverage & anti-vacuity evidence
+- SANY parse/semantic check: PASS
+- Naive / pre-fix variant: FAILED on `<property>` in `<K>` states (`specs/<name>.trace.md`)
+- Hardened variant `-coverage 1`: every modeled action hit (`> 0` distinct states); `<total distinct states>` in `<seconds>`
+
+## Refinement & trace-validation mapping
+- **Code/Kani refinement**: map each TLA+ atomic action → implementation function → `/slo-kani` harness or runtime test (TLA+ owns interleavings; Kani owns single-threaded Rust bounds).
+- **Trace validation (optional for `/slo-verify`)**: name the structured runtime receipt/event log fields that correspond to spec transitions if runtime traces will be replayed against the spec.
 
 ## Simplifications from the real design
 - <what was abstracted, why it still covers the real bug>
@@ -49,6 +58,12 @@ tool: "TLC 1.8.0"
 - A counterexample was suppressed rather than addressed.
 - The Naive / pre-fix variant passes silently — the spec is measuring nothing;
   either the race is not there or the model is too abstract.
+- TLC `-coverage 1` reports `0` distinct hits on a modeled action without an
+  explicit justification — an unreachable action is unverified dead code.
+- `SYMMETRY` was enabled in a `.cfg` claiming to verify a liveness/temporal
+  property — TLC symmetry reduction is unsound for liveness.
+- `-deadlock` / `CHECK_DEADLOCK FALSE` was used without documenting intentional
+  termination (or modeling an explicit `Done` stuttering disjunct).
 - TLC at the minimum-bug-exhibiting bound takes over ~2 minutes — the model is
   too concrete; future readers will not iterate on it.
 - "Simplifications from the real design" section is absent or hand-wavy. Each
