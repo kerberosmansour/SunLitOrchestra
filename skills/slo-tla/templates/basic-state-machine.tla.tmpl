@@ -2,46 +2,76 @@
 (***************************************************************************)
 (* {{TITLE}}                                                                *)
 (*                                                                         *)
-(* Replace the placeholders below with your design. Keep the model as      *)
-(* small as possible — enough to express the safety property and one or    *)
-(* two actions, no more. Grow incrementally.                               *)
+(* Keep the model as small as possible — just enough to exhibit the target *)
+(* race on the Naive/pre-fix design, then verify the Hardened design.      *)
 (***************************************************************************)
 
-EXTENDS Naturals, Sequences
+EXTENDS Naturals, FiniteSets, TLC
 
-CONSTANTS N                      \* number of actors, fix in .cfg
+CONSTANTS Actors                  \* model values, e.g. {a1, a2, a3}
 
-ASSUME N \in Nat /\ N >= 1
+ASSUME Actors # {}
 
 VARIABLES
-  pc                              \* per-actor program counter
+  pc,                             \* per-actor phase
+  owner                           \* single shared resource owner (or "none")
 
-vars == << pc >>
+vars == << pc, owner >>
 
 TypeOK ==
-  pc \in [1..N -> {"start", "done"}]
+  /\ pc \in [Actors -> {"idle", "active", "done"}]
+  /\ owner \in Actors \cup {"none"}
 
 Init ==
-  pc = [i \in 1..N |-> "start"]
+  /\ pc = [a \in Actors |-> "idle"]
+  /\ owner = "none"
 
-Step(i) ==
-  /\ pc[i] = "start"
-  /\ pc' = [pc EXCEPT ![i] = "done"]
+Acquire(a) ==
+  /\ pc[a] = "idle"
+  /\ owner = "none"
+  /\ owner' = a
+  /\ pc' = [pc EXCEPT ![a] = "active"]
+
+Finish(a) ==
+  /\ pc[a] = "active"
+  /\ owner = a
+  /\ owner' = "none"
+  /\ pc' = [pc EXCEPT ![a] = "done"]
+
+\* Explicit clean-termination stuttering disjunct so CHECK_DEADLOCK stays TRUE
+\* and still catches UNINTENDED deadlocks everywhere else.
+Done ==
+  /\ \A a \in Actors : pc[a] = "done"
+  /\ UNCHANGED vars
 
 Next ==
-  \E i \in 1..N : Step(i)
+  \/ \E a \in Actors : Acquire(a) \/ Finish(a)
+  \/ Done
 
-Spec ==
-  Init /\ [][Next]_vars /\ WF_vars(Next)
+\* Safety-only spec (can use SYMMETRY Permutations(Actors) in _Safety.cfg)
+SafetySpec ==
+  Init /\ [][Next]_vars
 
-\* ---- Safety ----
+\* Liveness spec: per-actor weak fairness (NEVER combine with SYMMETRY in .cfg!)
+LivenessSpec ==
+  /\ SafetySpec
+  /\ \A a \in Actors : WF_vars(Acquire(a)) /\ WF_vars(Finish(a))
 
-NoDoubleDone ==                   \* example invariant; REPLACE with your real property
-  \A i \in 1..N : pc[i] \in {"start", "done"}
+\* ---- Safety (State Invariant + Action Property) ----
+
+ExclusiveOwnership ==             \* REPLACE with your real safety invariant
+  Cardinality({a \in Actors : pc[a] = "active"}) <= 1
+
+MonotonicDone ==                  \* Action property: "done" never regresses
+  [][\A a \in Actors : pc[a] = "done" => pc'[a] = "done"]_vars
 
 \* ---- Liveness ----
 
-EventuallyDone ==                 \* example liveness; REPLACE with your real property
-  \A i \in 1..N : <>(pc[i] = "done")
+EventuallyAllDone ==              \* REPLACE with your real liveness property
+  \A a \in Actors : <>(pc[a] = "done")
+
+\* ---- Symmetry helper (Safety .cfg ONLY — NEVER use with LivenessSpec!) ----
+
+Perms == Permutations(Actors)
 
 =============================================================================

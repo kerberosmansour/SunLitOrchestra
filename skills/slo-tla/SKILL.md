@@ -128,15 +128,15 @@ Load only the method file needed for the current phase:
 ## Common Gates And Anti-Patterns
 
 Refuse to mark a design verified when: Bound is not stated (`N=3, M=5, K=2`);
-fairness is missing for any liveness property; an invariant was weakened
-silently; a counterexample was suppressed; the Naive / pre-fix variant passes
-silently; TLC takes over about two minutes at the minimum-bug-exhibiting bound;
-or the simplifications from the real design are hand-wavy.
+fairness is missing for liveness; an invariant was weakened silently; a
+counterexample was suppressed; the Naive / pre-fix variant passes silently;
+`-coverage 1` shows `0` hits on an unexcused action; `SYMMETRY` is used with
+liveness; `-deadlock` hides unintended deadlocks; TLC takes >~2m; or
+simplifications are hand-wavy.
 
-Always run the Naive / pre-fix variant first and confirm it fails. Use Apalache
-only for state explosion, not by default. Do not add `-workers auto` before
-cutting the model down. Do not hand a raw trace back without a design-level fix
-proposal.
+Always run the Naive / pre-fix variant first (via `tla2sany.SANY`, then TLC
+`-coverage 1 -cleanup`) before verifying Hardened (separate Safety/Liveness
+`.cfg`s). Try `-simulate` before Apalache; cut before `-workers auto`; propose fixes.
 
 ## Handoff
 

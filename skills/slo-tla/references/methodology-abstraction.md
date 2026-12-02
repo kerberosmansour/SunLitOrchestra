@@ -68,6 +68,21 @@ When TLC runs for more than ~2 minutes at your minimum bound, do not simply add
 7. **Power-set subsets become presence booleans.** `deliveredEvents ⊆ Event`
    with up to 6 events has 64 subsets; if the classifier only cares "any
    delivered console event exists," replace with `anyConsoleDelivered ∈ BOOLEAN`.
+8. **Use `SYMMETRY` for safety-only models.** When actor IDs are interchangeable
+   model values (`Actors = {a1, a2, a3}`), define `Perms == Permutations(Actors)`
+   (`EXTENDS TLC`) and add `SYMMETRY Perms` to `<Name>_Safety.cfg`. **Never** use
+   `SYMMETRY` in a `.cfg` that checks liveness/temporal properties — symmetry
+   collapsing can hide liveness cycles and produce false passes in TLC.
+9. **Use `CONSTRAINT` or `VIEW` for unbounded counters.** If monotonic epochs,
+   retries, or ledger heights grow without bound, bound exploration explicitly
+   with a state `CONSTRAINT` (and document the bound in `-verified.md`) or project
+   out write-only diagnostics with `VIEW`.
+10. **Run TLC simulation (`-simulate`) before escalating to Apalache.** When an
+    exhaustive check is fast at `N=2` but blows up at `N=4`, run
+    `tlc -simulate num=2000 -depth 100 -coverage 1 -cleanup ...` to hunt deep
+    counterexamples on larger bounds in seconds before reaching for Apalache.
+    Always pass `-cleanup` (or `-metadir /tmp/tlc-<name>`) so TLC does not leave
+    untracked `states/` directories behind.
 
 After every cut, re-run the Naive/broken spec and confirm it still fails. If a
 cut silently passes the Naive spec, you cut something the race needed — restore
