@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "revision": 7,
+  "revision": 8,
   "findings": {
     "crates.io:unsafe-libyaml@0.2.11:RUSTSEC-2024-0449": {
       "findingKey": "crates.io:unsafe-libyaml@0.2.11:RUSTSEC-2024-0449",
@@ -119,6 +119,23 @@
       ],
       "firstSeen": "2026-12-07T12:03:23.561Z",
       "lastSeen": "2026-12-07T12:03:23.561Z",
+      "reason": "no fix"
+    },
+    "crates.io:serde_json@1.0.154:RUSTSEC-2026-0659": {
+      "findingKey": "crates.io:serde_json@1.0.154:RUSTSEC-2026-0659",
+      "advisoryId": "RUSTSEC-2026-0659",
+      "ecosystem": "crates.io",
+      "package": "serde_json",
+      "affectedVersion": "1.0.154",
+      "class": "critical",
+      "track": "dropped",
+      "fixedVersion": null,
+      "state": "dropped",
+      "manifestPaths": [
+        "Cargo.lock"
+      ],
+      "firstSeen": "2026-12-08T12:03:28.893Z",
+      "lastSeen": "2026-12-08T12:03:28.893Z",
       "reason": "no fix"
     }
   }
