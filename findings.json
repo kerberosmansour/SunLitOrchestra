@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "revision": 8,
+  "revision": 9,
   "findings": {
     "crates.io:unsafe-libyaml@0.2.11:RUSTSEC-2024-0449": {
       "findingKey": "crates.io:unsafe-libyaml@0.2.11:RUSTSEC-2024-0449",
@@ -136,6 +136,23 @@
       ],
       "firstSeen": "2026-12-08T12:03:28.893Z",
       "lastSeen": "2026-12-08T12:03:28.893Z",
+      "reason": "no fix"
+    },
+    "crates.io:chrono@0.4.46:RUSTSEC-2026-0543": {
+      "findingKey": "crates.io:chrono@0.4.46:RUSTSEC-2026-0543",
+      "advisoryId": "RUSTSEC-2026-0543",
+      "ecosystem": "crates.io",
+      "package": "chrono",
+      "affectedVersion": "0.4.46",
+      "class": "critical",
+      "track": "dropped",
+      "fixedVersion": null,
+      "state": "dropped",
+      "manifestPaths": [
+        "Cargo.lock"
+      ],
+      "firstSeen": "2026-12-14T12:04:37.213Z",
+      "lastSeen": "2026-12-14T12:04:37.213Z",
       "reason": "no fix"
     }
   }
